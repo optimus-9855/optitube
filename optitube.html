@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OPTITUBE — Stream Without Limits</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-void:#0A0B0E;
+    --bg-surface:#15171C;
+    --bg-surface-2:#1E212A;
+    --bg-surface-3:#262A33;
+    --text-warm:#F3EFE6;
+    --text-dim:#9B968D;
+    --text-faint:#5F5B55;
+    --gold:#E3A23B;
+    --gold-bright:#F2BC5E;
+    --gold-dim:#B9842F;
+    --teal:#3FA39C;
+    --crimson:#B5483F;
+    --line: rgba(243,239,230,0.09);
+    --font-display:'Anton', Impact, sans-serif;
+    --font-body:'Work Sans', system-ui, -apple-system, sans-serif;
+    --font-mono:'Space Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg-void);color:var(--text-warm);font-family:var(--font-body);-webkit-font-smoothing:antialiased;}
+  ::selection{background:var(--gold);color:#1a1305;}
+  a{color:inherit;text-decoration:none;}
+  button{font-family:inherit;cursor:pointer;}
+  img{max-width:100%;display:block;}
+  ::-webkit-scrollbar{height:0;width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--bg-surface-3);border-radius:4px;}
+
+  /* ---------- Perforation strip (signature motif) ---------- */
+  .perf-strip{
+    height:10px;width:100%;
+    background-image: radial-gradient(circle, rgba(227,162,59,0.55) 1.6px, transparent 1.7px);
+    background-size: 16px 10px;
+    background-position: center;
+    opacity:0.6;
+  }
+
+  /* ---------- Profile gate ---------- */
+  #gate{
+    position:fixed;inset:0;z-index:200;
+    background:radial-gradient(ellipse at top, #1a1d24 0%, #0A0B0E 70%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    transition:opacity .5s ease, visibility .5s ease;
+    padding:24px;text-align:center;
+  }
+  #gate.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+  .gate-logo{font-family:var(--font-display);font-size:42px;letter-spacing:3px;color:var(--gold-bright);margin-bottom:8px;}
+  .gate-logo span{color:var(--text-warm);}
+  .gate-sub{font-family:var(--font-mono);font-size:12px;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:48px;}
+  .gate-heading{font-size:26px;font-weight:600;margin-bottom:34px;color:var(--text-warm);}
+  .profiles{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;}
+  .profile{display:flex;flex-direction:column;align-items:center;gap:12px;background:none;border:none;color:var(--text-dim);transition:transform .2s ease;}
+  .profile:hover{transform:translateY(-4px);color:var(--text-warm);}
+  .profile-avatar{
+    width:88px;height:88px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-display);font-size:30px;color:#0A0B0E;border:2px solid transparent;
+  }
+  .profile:hover .profile-avatar{border-color:var(--gold-bright);}
+  .profile-name{font-size:14px;font-weight:500;}
+
+  /* ---------- App shell ---------- */
+  #app{opacity:0;transition:opacity .6s ease;}
+  #app.show{opacity:1;}
+
+  header.nav{
+    position:sticky;top:0;z-index:100;
+    display:flex;align-items:center;gap:28px;
+    padding:16px 40px;
+    background:linear-gradient(to bottom, rgba(10,11,14,0.96), rgba(10,11,14,0.7));
+    backdrop-filter:blur(6px);
+  }
+  .logo{font-family:var(--font-display);font-size:24px;letter-spacing:2px;color:var(--gold-bright);white-space:nowrap;cursor:pointer;}
+  .logo span{color:var(--text-warm);}
+  nav.links{display:flex;gap:22px;flex:1;}
+  nav.links button{
+    background:none;border:none;color:var(--text-dim);font-size:14px;font-weight:500;padding:6px 2px;
+    border-bottom:2px solid transparent;transition:color .2s ease, border-color .2s ease;
+  }
+  nav.links button:hover{color:var(--text-warm);}
+  nav.links button.active{color:var(--gold-bright);border-color:var(--gold-bright);}
+  .nav-right{display:flex;align-items:center;gap:18px;}
+  .search-wrap{display:flex;align-items:center;gap:8px;background:var(--bg-surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px;transition:border-color .2s ease;}
+  .search-wrap:focus-within{border-color:var(--gold-dim);}
+  .search-wrap input{background:none;border:none;outline:none;color:var(--text-warm);font-size:13px;width:150px;font-family:var(--font-body);}
+  .search-wrap svg{color:var(--text-dim);flex-shrink:0;}
+  .nav-avatar{
+    width:34px;height:34px;border-radius:6px;background:var(--teal);
+    display:flex;align-items:center;justify-content:center;font-family:var(--font-display);
+    font-size:14px;color:#061513;flex-shrink:0;cursor:pointer;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative;min-height:64vh;display:flex;align-items:flex-end;
+    padding:0 40px 56px;overflow:hidden;
+  }
+  .hero-content{position:relative;z-index:2;max-width:640px;}
+  .hero-eyebrow{font-family:var(--font-mono);font-size:12px;color:var(--gold-bright);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;}
+  .hero-title{font-family:var(--font-display);font-size:clamp(40px,7vw,84px);line-height:0.95;letter-spacing:1px;margin:0 0 16px;color:var(--text-warm);text-shadow:0 4px 24px rgba(0,0,0,0.6);}
+  .hero-meta{display:flex;align-items:center;gap:14px;font-family:var(--font-mono);font-size:13px;color:var(--text-dim);margin-bottom:18px;flex-wrap:wrap;}
+  .hero-meta .score{color:var(--gold-bright);}
+  .badge{border:1px solid var(--line);padding:2px 8px;border-radius:3px;font-size:12px;}
+  .hero-synopsis{font-size:16px;line-height:1.6;color:var(--text-dim);margin-bottom:26px;max-width:540px;}
+  .hero-actions{display:flex;gap:14px;}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:13px 26px;border-radius:6px;font-weight:600;font-size:15px;border:none;transition:transform .15s ease, background .2s ease;}
+  .btn:hover{transform:translateY(-1px);}
+  .btn-primary{background:var(--gold-bright);color:#1a1305;}
+  .btn-primary:hover{background:#fff;}
+  .btn-secondary{background:rgba(243,239,230,0.12);color:var(--text-warm);}
+  .btn-secondary:hover{background:rgba(243,239,230,0.2);}
+  .hero-backdrop{position:absolute;inset:0;z-index:1;}
+  .hero-fade{position:absolute;inset:0;background:linear-gradient(to top, var(--bg-void) 5%, transparent 55%), linear-gradient(to right, rgba(10,11,14,0.55) 0%, transparent 55%);}
+
+  /* ---------- Rows ---------- */
+  main{padding:0 0 50px;}
+  .row-block{margin:38px 0;padding:0 40px;}
+  .row-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;}
+  .row-title{font-size:19px;font-weight:700;letter-spacing:0.3px;}
+  .row-scroll-wrap{position:relative;}
+  .row-scroll{display:flex;gap:14px;overflow-x:auto;scroll-behavior:smooth;padding:4px 2px 14px;}
+  .row-scroll::-webkit-scrollbar{display:none;}
+  .row-nav{
+    position:absolute;top:0;bottom:14px;width:44px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(to right, var(--bg-void), transparent);border:none;color:var(--text-warm);
+    opacity:0;transition:opacity .2s ease;z-index:5;
+  }
+  .row-scroll-wrap:hover .row-nav{opacity:1;}
+  .row-nav.right{right:0;background:linear-gradient(to left, var(--bg-void), transparent);}
+  .row-nav.left{left:0;}
+
+  /* ---------- Cards ---------- */
+  .card{position:relative;flex:0 0 190px;width:190px;cursor:pointer;}
+  .poster{
+    position:relative;width:190px;height:285px;border-radius:5px;overflow:hidden;
+    display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:18px;
+    border-top:3px solid var(--gold);transition:transform .25s ease, box-shadow .25s ease;
+  }
+  .card:hover .poster{transform:translateY(-6px) scale(1.04);box-shadow:0 18px 34px rgba(0,0,0,0.55);}
+  .poster::before{
+    content:"";position:absolute;inset:0;
+    background-image: repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 3px);
+    pointer-events:none;
+  }
+  .poster-perf{position:absolute;left:0;right:0;height:10px;background-image:radial-gradient(circle, rgba(0,0,0,0.45) 1.6px, transparent 1.7px);background-size:14px 10px;background-position:center;z-index:2;}
+  .poster-perf.top{top:0;} .poster-perf.bottom{bottom:0;}
+  .poster-title{font-family:var(--font-display);font-size:21px;line-height:1.08;letter-spacing:0.5px;color:var(--text-warm);position:relative;z-index:1;text-shadow:0 2px 10px rgba(0,0,0,0.4);}
+  .poster-tagline{font-family:var(--font-mono);font-size:9.5px;letter-spacing:0.5px;color:rgba(243,239,230,0.55);margin-top:10px;text-transform:uppercase;position:relative;z-index:1;}
+  .ribbon{position:absolute;top:14px;right:-6px;background:var(--crimson);color:#fff;font-family:var(--font-mono);font-size:10px;font-weight:700;padding:3px 10px;letter-spacing:1px;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,0.4);}
+  .ribbon.trend{background:var(--teal);}
+  .card-info{padding:10px 2px 0;}
+  .card-info .t{font-size:13px;font-weight:600;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .card-info .m{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);display:flex;gap:8px;}
+  .progress{height:3px;background:var(--bg-surface-3);border-radius:2px;margin-top:8px;overflow:hidden;}
+  .progress > div{height:100%;background:var(--gold-bright);}
+  .card-hover-bar{position:absolute;bottom:0;left:0;right:0;background:rgba(10,11,14,0.85);padding:8px;display:flex;gap:8px;justify-content:center;opacity:0;transition:opacity .2s ease;z-index:4;}
+  .card:hover .card-hover-bar{opacity:1;}
+  .icon-btn{width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(243,239,230,0.5);background:rgba(0,0,0,0.3);color:var(--text-warm);display:flex;align-items:center;justify-content:center;transition:border-color .15s ease, background .15s ease;}
+  .icon-btn:hover{border-color:var(--text-warm);background:rgba(243,239,230,0.15);}
+  .icon-btn.active{background:var(--gold-bright);border-color:var(--gold-bright);color:#1a1305;}
+
+  /* ---------- Grid (search / new&trending / mylist) ---------- */
+  .grid-wrap{padding:0 40px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill, 190px);gap:24px 14px;}
+  .empty-state{text-align:center;padding:90px 20px;color:var(--text-dim);}
+  .empty-state h3{font-size:20px;color:var(--text-warm);margin-bottom:10px;}
+  .empty-state .btn{margin-top:18px;}
+
+  /* ---------- Genre poster palettes ---------- */
+  .poster-action{background:linear-gradient(135deg,#3d1210 0%, #100a0b 75%);border-top-color:var(--crimson);}
+  .poster-scifi{background:linear-gradient(135deg,#0c1a3a 0%, #07211f 75%);border-top-color:var(--teal);}
+  .poster-drama{background:linear-gradient(135deg,#3a2a0c 0%, #100a0b 75%);border-top-color:var(--gold);}
+  .poster-comedy{background:linear-gradient(135deg,#3a330c 0%, #1d0f2e 75%);border-top-color:#E8C547;}
+  .poster-thriller{background:linear-gradient(135deg,#1c0f2e 0%, #100a0b 75%);border-top-color:#6C5CE7;}
+  .poster-animation{background:linear-gradient(135deg,#0c3a2c 0%, #0b1a3a 75%);border-top-color:#4ED9C0;}
+  .poster-doc{background:linear-gradient(135deg,#2a2e16 0%, #100a0b 75%);border-top-color:#8C9A4E;}
+  .poster-series{background:linear-gradient(135deg,#3a1228 0%, #100a0b 75%);border-top-color:#C24E7A;}
+
+  /* ---------- Modal ---------- */
+  #modal-backdrop{position:fixed;inset:0;background:rgba(5,5,7,0.8);z-index:300;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:60px 20px;}
+  #modal-backdrop.show{display:flex;}
+  .modal{background:var(--bg-surface);max-width:720px;width:100%;border-radius:8px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,0.6);}
+  .modal-hero{position:relative;height:280px;display:flex;align-items:flex-end;padding:28px;border-top:5px solid var(--gold);}
+  .modal-hero .mh-title{font-family:var(--font-display);font-size:40px;letter-spacing:0.5px;text-shadow:0 4px 18px rgba(0,0,0,0.6);}
+  .modal-close{position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,0.55);border:1px solid rgba(243,239,230,0.3);color:var(--text-warm);display:flex;align-items:center;justify-content:center;z-index:5;}
+  .modal-body{padding:26px 28px 32px;}
+  .modal-actions{display:flex;gap:12px;margin-bottom:20px;}
+  .modal-meta{display:flex;gap:14px;align-items:center;font-family:var(--font-mono);font-size:13px;color:var(--text-dim);margin-bottom:16px;flex-wrap:wrap;}
+  .modal-meta .score{color:var(--gold-bright);}
+  .modal-syn{font-size:15px;line-height:1.65;color:var(--text-warm);margin-bottom:18px;}
+  .modal-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
+  .tag{font-size:12px;border:1px solid var(--line);padding:4px 10px;border-radius:4px;color:var(--text-dim);}
+  .modal-section-title{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--text-faint);margin:18px 0 8px;}
+  .cast-row{font-size:14px;color:var(--text-dim);}
+  .cast-row b{color:var(--text-warm);}
+  .ep-list{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line);}
+  .ep{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--line);}
+  .ep .ep-name{font-size:14px;font-weight:500;}
+  .ep .ep-dur{font-family:var(--font-mono);font-size:12px;color:var(--text-dim);}
+
+  /* ---------- Footer ---------- */
+  footer{border-top:1px solid var(--line);padding:48px 40px 30px;color:var(--text-dim);}
+  .footer-grid{display:flex;gap:60px;flex-wrap:wrap;margin-bottom:36px;}
+  .footer-col h4{font-size:13px;color:var(--text-faint);text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;}
+  .footer-col a, .footer-col p{display:block;font-size:14px;margin-bottom:9px;color:var(--text-dim);}
+  .contact-card{background:var(--bg-surface);border:1px solid var(--line);border-radius:8px;padding:20px 22px;max-width:320px;}
+  .contact-card .c-line{display:flex;align-items:center;gap:10px;font-size:14px;margin-bottom:10px;color:var(--text-warm);}
+  .contact-card .c-line svg{color:var(--gold-bright);flex-shrink:0;}
+  .footer-bottom{font-size:12.5px;color:var(--text-faint);border-top:1px solid var(--line);padding-top:22px;line-height:1.7;}
+  .footer-logo{font-family:var(--font-display);font-size:20px;color:var(--gold-bright);margin-bottom:12px;}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:760px){
+    header.nav{padding:14px 16px;gap:14px;flex-wrap:wrap;}
+    nav.links{order:3;flex-basis:100%;overflow-x:auto;gap:16px;}
+    .search-wrap input{width:100px;}
+    .hero{padding:0 16px 36px;min-height:56vh;}
+    .row-block{padding:0 16px;}
+    .grid-wrap{padding:0 16px;}
+    .card,.poster{width:128px;flex-basis:128px;}
+    .poster{height:192px;padding:10px;}
+    .poster-title{font-size:14px;}
+    .footer-grid{gap:30px;}
+    footer{padding:36px 16px 24px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ PROFILE GATE ============ -->
+<div id="gate">
+  <div class="gate-logo">OPTI<span>TUBE</span></div>
+  <div class="gate-sub">Stream Without Limits</div>
+  <div class="gate-heading">Who's watching?</div>
+  <div class="profiles" id="profileList"></div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app">
+  <div class="perf-strip"></div>
+  <header class="nav">
+    <div class="logo" onclick="goHome()">OPTI<span>TUBE</span></div>
+    <nav class="links" id="navLinks"></nav>
+    <div class="nav-right">
+      <div class="search-wrap">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="text" placeholder="Search titles..." oninput="onSearch(this.value)">
+      </div>
+      <div class="nav-avatar" id="navAvatar">G</div>
+    </div>
+  </header>
+
+  <main id="main"></main>
+
+  <footer>
+    <div class="footer-grid">
+      <div class="footer-col">
+        <h4>Browse</h4>
+        <a href="#" onclick="setView('home');return false;">Home</a>
+        <a href="#" onclick="setView('movies');return false;">Movies</a>
+        <a href="#" onclick="setView('series');return false;">Series</a>
+        <a href="#" onclick="setView('new');return false;">New &amp; Trending</a>
+      </div>
+      <div class="footer-col">
+        <h4>Account</h4>
+        <p>Help Center</p>
+        <p>Manage Profiles</p>
+        <p>Device Settings</p>
+        <p>Gift Cards</p>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <p>About Optimus Entertainment</p>
+        <p>Careers</p>
+        <p>Press</p>
+        <p>Original Productions</p>
+      </div>
+      <div class="footer-col">
+        <h4 style="margin-bottom:14px;">Contact Us</h4>
+        <div class="contact-card">
+          <div class="c-line">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.81.36 1.6.67 2.34a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.74-1.24a2 2 0 0 1 2.11-.45c.74.31 1.53.54 2.34.67A2 2 0 0 1 22 16.92z"/></svg>
+            0799419855
+          </div>
+          <div class="c-line">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6L12 13 2 6"/><path d="M2 6h20v12H2z"/></svg>
+            optimusentertainment9@gmail.com
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-logo">OPTI<span style="color:var(--text-warm);">TUBE</span></div>
+      All titles, artwork, synopses and cast names shown on this page are original placeholder content created for OPTITUBE and are not affiliated with any real studio or production company.<br>
+      © 2026 OPTITUBE — An Optimus Entertainment product. All rights reserved.
+    </div>
+  </footer>
+</div>
+
+<!-- ============ MODAL ============ -->
+<div id="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+/* ============================================================
+   ICONS
+============================================================ */
+const ICO = {
+  play: `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 3l16 9-16 9V3z"/></svg>`,
+  info: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor" stroke="none"/></svg>`,
+  plus: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="4 12 9 17 20 6"/></svg>`,
+  chevL: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>`,
+  chevR: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>`,
+  close: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>`,
+  star: `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><polygon points="12 2 15.1 8.6 22.4 9.4 17 14.3 18.5 21.5 12 17.9 5.5 21.5 7 14.3 1.6 9.4 8.9 8.6"/></svg>`
+};
+
+/* ============================================================
+   RAW CONTENT — original fictional titles, 100% placeholder
+============================================================ */
+const RAW = {
+  action: [
+    ["Steel Horizon","A decommissioned convoy driver is pulled back for one last run across a border that no longer officially exists."],
+    ["Last Convoy","Three rig drivers race a closing mountain pass to deliver medicine before the first snow seals it shut."],
+    ["Iron Tide","A salvage crew uncovers a sunken cargo that several governments would rather stayed lost."],
+    ["Blackout Protocol","When a city's power grid goes dark on purpose, an off-duty engineer has six hours to find out who flipped the switch."],
+    ["The Long Fuse","A retired demolitions expert is dragged back into the trade to defuse a device only she knows how to build."],
+    ["Rogue Meridian","A cartographer's outdated maps become the only way to navigate a coastline that keeps changing overnight."],
+    ["Ashfall","Survivors of a volcanic evacuation discover the mountain wasn't the only thing they needed to escape."],
+    ["Zero Hour Run","A courier with twenty minutes on the clock has to cross a city locked down by its own police force."]
+  ],
+  scifi: [
+    ["Echoes of Andros","A linguist is recruited to decode messages arriving from a planet that, by all available data, shouldn't exist."],
+    ["The Glass Orbit","A space station built entirely from recycled satellite glass becomes humanity's last clear view of a dying sun."],
+    ["Hollow Star","An asteroid miner finds a chamber at the planet's core that runs on a kind of light no one can explain."],
+    ["Wraithlight","A lighthouse keeper on a forgotten moon starts receiving visitors who were never alive to begin with."],
+    ["Paragon Drift","Two rival shipwrights compete to build the vessel that will carry the last seed bank off a flooding world."],
+    ["The Ninth Signal","A radio operator picks up the same eight-second transmission for the ninth year running, and this time it changes."],
+    ["Cinder Realm","A blacksmith's apprentice discovers her hammer was forged from something that fell from a different sky."],
+    ["Vellum Sky","An archivist finds a map drawn on skin that updates itself whenever someone reads it aloud."]
+  ],
+  drama: [
+    ["Quiet Harbor","A fishing town's last working boat becomes the center of a quiet standoff between two brothers and their father's will."],
+    ["The Weight of Salt","A salt-flat farmer must decide whether to sell the only land her family has worked for four generations."],
+    ["Paper Lanterns","A florist returns home to settle her mother's shop and finds a decade of unsent letters in a drawer."],
+    ["Still Water Bend","A retired swim coach takes on one final student against the wishes of the team that fired her."],
+    ["Letters from Marrow","A rural postal worker becomes the unlikely keeper of a town's secrets, one undelivered letter at a time."],
+    ["The Long Vermillion","An aging tailor stitches one last suit for a wedding he was never invited to."],
+    ["Hearth & Smoke","A wildfire forces three estranged siblings to share a kitchen, a roof, and a conversation they've avoided for years."],
+    ["Low Tide Avenue","A boardwalk arcade owner fights to keep his pier standing one summer longer than the developers will allow."]
+  ],
+  comedy: [
+    ["Pickle Jar Diaries","A failed sitcom writer takes a summer job at a small-town deli and accidentally becomes its star attraction."],
+    ["The Wedding Refund","A wedding planner has 48 hours to get a deposit back from the world's most stubborn venue manager."],
+    ["Two Left Shoes","Identical twins swap lives for a week and immediately regret every part of the plan."],
+    ["Free Parking","A board game tournament turns into a neighborhood war over a single empty parking space."],
+    ["My Aunt's Spaceship","A teenager spends the summer convinced his eccentric aunt's garden shed is hiding something extraterrestrial."],
+    ["Casserole Nation","Rival church potluck committees go to absurd lengths to win the county cook-off trophy."],
+    ["The Internship Curse","An unpaid intern discovers every project she touches mysteriously succeeds, for all the wrong reasons."],
+    ["Off-Brand Heroes","Two mall security guards take their jobs way too seriously when a real heist actually happens."]
+  ],
+  thriller: [
+    ["The Locked Room Upstairs","A locksmith is hired to open a room that's been sealed for thirty years, and finds out why."],
+    ["Static Witness","A radio host's late-night call-in show becomes the only lead in a string of unsolved disappearances."],
+    ["Dead Reckoning Lane","A driver's GPS keeps rerouting her to the same abandoned road, no matter where she's actually going."],
+    ["The Ninth Floor","An elevator technician notices the building's ninth floor isn't on any blueprint he's ever seen."],
+    ["Crooked Hour","A pawnshop owner realizes the antique clock he just bought keeps showing him the wrong time on purpose."],
+    ["Salt & Shadow","A lighthouse keeper's logbook entries don't match what she actually remembers writing."],
+    ["The Informant's Coat","A dry cleaner finds a list sewn into a coat lining that names people who haven't been born yet."],
+    ["Fault Line City","A structural engineer is the only one who notices the earthquake reports don't match the actual cracks."]
+  ],
+  animation: [
+    ["The Tiny Lighthouse","A lighthouse the size of a teacup must guide one very lost paper boat home before the tide turns."],
+    ["Bramble & Bolt","A timid hedgehog and an overconfident toy robot team up to find the garden's missing seeds."],
+    ["Sprocket's Garden","A clockwork gardener tends a yard where every flower keeps perfect, ticking time."],
+    ["The Marble Express","A runaway marble rolls through an entire town, picking up unlikely friends along the way."],
+    ["Wishbone Valley","Two rival farm dogs must work together when the valley's only well runs dry."],
+    ["Noodle Town","A noodle shop's leftover dumplings come to life every night to keep the kitchen running."],
+    ["The Kite Keepers","A windless village relies on one family's enormous kite collection to predict the weather."],
+    ["Pebble & Crow","A stubborn pebble and a chatty crow set off to find the top of the world's tallest hill."]
+  ],
+  doc: [
+    ["Deep Reef Diaries","Marine researchers spend a year mapping a reef system that's recovering faster than anyone predicted."],
+    ["The Last Pressmen","Inside the final print run of a regional newspaper that's been in circulation for over a century."],
+    ["Concrete Rivers","Urban planners and longtime residents debate the future of a city's aging canal system."],
+    ["Voices of the Steppe","Herding families across the steppe describe a way of life adapting to shifting grazing seasons."],
+    ["The Glassblowers","A small workshop of master glassblowers trains the next generation before the craft's last furnace cools."],
+    ["Harvest Code","Farmers and software engineers collaborate on open-source tools rewriting how small farms manage their land."],
+    ["Undersea Frontiers","A look inside the engineering race to build habitats for long-term underwater research stations."],
+    ["The Cartographers","Modern surveyors retrace 19th-century expedition maps to see how much of the original land remains."]
+  ]
+};
+
+const SERIES_RAW = [
+  ["Borderland Heights","Two customs officers on opposite sides of a contested border develop an uneasy, ongoing alliance.",3],
+  ["The Ledger","An accountant at a shipping firm starts noticing numbers in the books that don't add up to anything legal.",2],
+  ["Nightshift Diner","The regulars and staff of a 24-hour diner navigate life, in increments, between midnight and sunrise.",4],
+  ["Atlas & Co.","A struggling map-publishing company tries to survive the age of GPS by any means necessary.",2],
+  ["The Quiet Branch","A small-town bank manager quietly holds the community together one overdraft at a time.",3],
+  ["Foxhollow","A wildlife conservator relocates to a fading rural town and ends up running its only veterinary clinic.",1],
+  ["Signal Lost","A coastal radio station's overnight crew becomes an unlikely lifeline during a string of storms.",2],
+  ["The Understudies","Behind the scenes at a regional theater, the understudies are doing most of the actual work.",3]
+];
+
+const GENRE_META = {
+  action:{label:"Action & Adventure", rating:"16+", cls:"poster-action"},
+  scifi:{label:"Sci-Fi & Fantasy", rating:"13+", cls:"poster-scifi"},
+  drama:{label:"Drama", rating:"13+", cls:"poster-drama"},
+  comedy:{label:"Comedy", rating:"PG", cls:"poster-comedy"},
+  thriller:{label:"Thriller & Mystery", rating:"16+", cls:"poster-thriller"},
+  animation:{label:"Animation & Family", rating:"PG", cls:"poster-animation"},
+  doc:{label:"Documentary", rating:"PG", cls:"poster-doc"},
+  series:{label:"Series Originals", rating:"13+", cls:"poster-series"}
+};
+
+const STUDIOS = ["Apex Pictures","Nightfall Studios","Solace Films","Crimson Bay Productions","Northwind Media","Halcyon Films","Vantage Pictures","Driftwood Studios","Meridian Entertainment","Foundry Pictures","Embercreek Studios","Lighthouse Reel"];
+const CAST_POOL = ["Maren Holt","Dax Okafor","Liana Voss","Theo Marsh","Priya Anand","Connor Vance","Ines Calderon","Soren Falk","Yuki Tanaka","Adaeze Obi","Niko Petrov","Wren Castillo","Esme Tully","Bram Voss","Carmen Reyes","Hugo Lindqvist","Mireille Sato","Owen Brask","Tamsin Okoye","Felix Anders"];
+
+function hash(str){let h=0;for(let i=0;i<str.length;i++){h=(h*31+str.charCodeAt(i))>>>0;}return h;}
+
+let GID = 0;
+const TITLES = [];
+
+Object.keys(RAW).forEach(genre=>{
+  RAW[genre].forEach(([title, synopsis])=>{
+    const id = "t"+(GID++);
+    const h = hash(title);
+    TITLES.push({
+      id, title, synopsis, genre, type:"movie",
+      year: 2019 + (h % 8),
+      rating: GENRE_META[genre].rating,
+      duration: 95 + (h % 50),
+      score: (6.5 + ((h % 28)/10)).toFixed(1),
+      studio: STUDIOS[h % STUDIOS.length],
+      cast: [CAST_POOL[h%20], CAST_POOL[(h+3)%20], CAST_POOL[(h+7)%20]],
+      isNew: (GID % 5 === 0),
+      isTrending: (GID % 4 === 0)
+    });
+  });
+});
+
+SERIES_RAW.forEach(([title, synopsis, seasons])=>{
+  const id = "t"+(GID++);
+  const h = hash(title);
+  TITLES.push({
+    id, title, synopsis, genre:"series", type:"series",
+    year: 2019 + (h % 8),
+    rating: GENRE_META.series.rating,
+    seasons,
+    score: (6.5 + ((h % 28)/10)).toFixed(1),
+    studio: STUDIOS[h % STUDIOS.length],
+    cast: [CAST_POOL[h%20], CAST_POOL[(h+3)%20], CAST_POOL[(h+7)%20]],
+    isNew: (GID % 5 === 0),
+    isTrending: (GID % 4 === 0)
+  });
+});
+
+const byId = id => TITLES.find(t=>t.id===id);
+const byGenre = g => TITLES.filter(t=>t.genre===g);
+
+const FEATURED = byGenre("action")[0];
+
+/* ============================================================
+   STATE
+============================================================ */
+let currentView = "home";
+let lastBrowseView = "home";
+const myList = new Set();
+const PROFILES = [
+  {name:"Guest", color:"#3FA39C", letter:"G"},
+  {name:"Family", color:"#E3A23B", letter:"F"},
+  {name:"Kids", color:"#C24E7A", letter:"K"}
+];
+let activeProfile = PROFILES[0];
+
+/* ============================================================
+   RENDER HELPERS
+============================================================ */
+function fmtDuration(min){const h=Math.floor(min/60),m=min%60;return (h?h+"h ":"")+m+"m";}
+
+function posterMarkup(item, big){
+  const meta = GENRE_META[item.genre];
+  return `<div class="poster ${meta.cls}" style="${big?'width:100%;height:100%;':''}">
+      <div class="poster-perf top"></div>
+      <div class="poster-title">${item.title.toUpperCase()}</div>
+      <div class="poster-tagline">A ${item.studio} Production</div>
+      <div class="poster-perf bottom"></div>
+    </div>`;
+}
+
+function ribbon(item){
+  if(item.isNew) return `<div class="ribbon">NEW</div>`;
+  if(item.isTrending) return `<div class="ribbon trend">TRENDING</div>`;
+  return "";
+}
+
+function cardMarkup(item, opts={}){
+  const inList = myList.has(item.id);
+  const sub = item.type==="series" ? `${item.seasons} Season${item.seasons>1?"s":""}` : fmtDuration(item.duration);
+  let progressHtml = "";
+  if(opts.progress!==undefined){
+    progressHtml = `<div class="progress"><div style="width:${opts.progress}%;"></div></div>`;
+  }
+  return `<div class="card" onclick="openModal('${item.id}')">
+    <div style="position:relative;">
+      ${posterMarkup(item)}
+      ${ribbon(item)}
+      <div class="card-hover-bar" onclick="event.stopPropagation()">
+        <button class="icon-btn" title="Play" onclick="openModal('${item.id}')">${ICO.play}</button>
+        <button class="icon-btn ${inList?'active':''}" title="My List" onclick="toggleList('${item.id}', this)">${inList?ICO.check:ICO.plus}</button>
+        <button class="icon-btn" title="More Info" onclick="openModal('${item.id}')">${ICO.info}</button>
+      </div>
+    </div>
+    <div class="card-info">
+      <div class="t">${item.title}</div>
+      <div class="m"><span>${item.year}</span><span>•</span><span>${sub}</span></div>
+      ${progressHtml}
+    </div>
+  </div>`;
+}
+
+function rowMarkup(rowId, title, items, opts={}){
+  if(!items.length) return "";
+  const cards = items.map((it,i)=>cardMarkup(it, opts.continueWatching ? {progress:(hash(it.id+i)%85)+10} : {})).join("");
+  return `<div class="row-block">
+    <div class="row-head"><div class="row-title">${title}</div></div>
+    <div class="row-scroll-wrap">
+      <button class="row-nav left" onclick="scrollRow('${rowId}',-1)">${ICO.chevL}</button>
+      <div class="row-scroll" id="row-${rowId}">${cards}</div>
+      <button class="row-nav right" onclick="scrollRow('${rowId}',1)">${ICO.chevR}</button>
+    </div>
+  </div>`;
+}
+
+function scrollRow(rowId, dir){
+  const el = document.getElementById("row-"+rowId);
+  if(el) el.scrollBy({left: dir*620, behavior:"smooth"});
+}
+
+function heroMarkup(item){
+  const meta = GENRE_META[item.genre];
+  const sub = item.type==="series" ? `${item.seasons} Season${item.seasons>1?"s":""}` : fmtDuration(item.duration);
+  return `
+  <div class="hero-backdrop ${meta.cls}" style="opacity:0.9;"></div>
+  <div class="hero-fade"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">${item.type==="series"?"OPTITUBE Series":"OPTITUBE Original Film"}</div>
+    <div class="hero-title">${item.title}</div>
+    <div class="hero-meta">
+      <span class="score">★ ${item.score}</span>
+      <span class="badge">${item.rating}</span>
+      <span>${item.year}</span>
+      <span>•</span>
+      <span>${sub}</span>
+      <span>•</span>
+      <span>${meta.label}</span>
+    </div>
+    <div class="hero-synopsis">${item.synopsis}</div>
+    <div class="hero-actions">
+      <button class="btn btn-primary" onclick="openModal('${item.id}')">${ICO.play} Play</button>
+      <button class="btn btn-secondary" onclick="openModal('${item.id}')">${ICO.info} More Info</button>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   VIEWS
+============================================================ */
+const NAV_ITEMS = [
+  {key:"home", label:"Home"},
+  {key:"movies", label:"Movies"},
+  {key:"series", label:"Series"},
+  {key:"new", label:"New & Trending"},
+  {key:"mylist", label:"My List"}
+];
+
+function renderNav(){
+  document.getElementById("navLinks").innerHTML = NAV_ITEMS.map(n=>
+    `<button class="${currentView===n.key?'active':''}" onclick="setView('${n.key}')">${n.label}</button>`
+  ).join("");
+}
+
+function setView(view){
+  document.getElementById("searchInput").value = "";
+  currentView = view;
+  lastBrowseView = view;
+  renderNav();
+  renderMain();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function goHome(){ setView("home"); }
+
+function renderMain(){
+  const main = document.getElementById("main");
+  if(currentView === "search"){
+    main.innerHTML = renderSearchView();
+    return;
+  }
+  if(currentView === "home"){
+    main.innerHTML = renderHeroSection() + renderHomeRows();
+    return;
+  }
+  if(currentView === "movies"){
+    main.innerHTML = `<div style="height:24px"></div>` + renderMovieRows();
+    return;
+  }
+  if(currentView === "series"){
+    main.innerHTML = `<div style="height:24px"></div>` + renderSeriesRows();
+    return;
+  }
+  if(currentView === "new"){
+    main.innerHTML = renderGridView("New & Trending", TITLES.filter(t=>t.isNew||t.isTrending));
+    return;
+  }
+  if(currentView === "mylist"){
+    const items = TITLES.filter(t=>myList.has(t.id));
+    if(!items.length){
+      main.innerHTML = `<div class="empty-state">
+        <h3>Your list is empty</h3>
+        <p>Tap the + on any title to save it here for later.</p>
+        <button class="btn btn-primary" onclick="setView('home')">Browse Home</button>
+      </div>`;
+      return;
+    }
+    main.innerHTML = renderGridView("My List", items);
+  }
+}
+
+function renderHeroSection(){
+  return `<div class="hero">${heroMarkup(FEATURED)}</div>`;
+}
+
+function renderHomeRows(){
+  const continueItems = [TITLES[2],TITLES[9],TITLES[18],TITLES[27],TITLES[33],TITLES[44]].filter(Boolean);
+  const newTrending = TITLES.filter(t=>t.isNew||t.isTrending).slice(0,12);
+  let html = "";
+  html += rowMarkup("continue","Continue Watching", continueItems, {continueWatching:true});
+  html += rowMarkup("newtrend","New & Trending", newTrending);
+  Object.keys(GENRE_META).filter(g=>g!=="series").forEach(g=>{
+    html += rowMarkup(g, GENRE_META[g].label, byGenre(g));
+  });
+  html += rowMarkup("series", GENRE_META.series.label, byGenre("series"));
+  return html;
+}
+
+function renderMovieRows(){
+  let html = "";
+  Object.keys(GENRE_META).filter(g=>g!=="series").forEach(g=>{
+    html += rowMarkup("m-"+g, GENRE_META[g].label, byGenre(g));
+  });
+  return html;
+}
+
+function renderSeriesRows(){
+  const all = byGenre("series");
+  const acclaimed = [...all].sort((a,b)=>b.score-a.score).slice(0,6);
+  let html = "";
+  html += rowMarkup("s-all", "Series Originals", all);
+  html += rowMarkup("s-acclaimed", "Critically Acclaimed", acclaimed);
+  return html;
+}
+
+function renderGridView(title, items){
+  return `<div style="height:30px"></div>
+  <div class="row-block">
+    <div class="row-head"><div class="row-title">${title}</div></div>
+  </div>
+  <div class="grid-wrap"><div class="grid">${items.map(it=>cardMarkup(it)).join("")}</div></div>`;
+}
+
+function onSearch(query){
+  const q = query.trim().toLowerCase();
+  if(!q){
+    currentView = lastBrowseView;
+    renderNav();
+    renderMain();
+    return;
+  }
+  currentView = "search";
+  renderNav();
+  document.getElementById("main").innerHTML = renderSearchView(q);
+}
+
+function renderSearchView(q){
+  const query = q || document.getElementById("searchInput").value.trim().toLowerCase();
+  const results = TITLES.filter(t=>t.title.toLowerCase().includes(query));
+  if(!results.length){
+    return `<div class="empty-state">
+      <h3>No titles match "${query}"</h3>
+      <p>Try a different spelling, or browse by genre from the Home tab.</p>
+    </div>`;
+  }
+  return renderGridView(`Results for "${query}" (${results.length})`, results);
+}
+
+function toggleList(id, btn){
+  if(myList.has(id)){
+    myList.delete(id);
+    if(btn){btn.classList.remove("active"); btn.innerHTML = ICO.plus;}
+  } else {
+    myList.add(id);
+    if(btn){btn.classList.add("active"); btn.innerHTML = ICO.check;}
+  }
+  if(currentView === "mylist") renderMain();
+}
+
+/* ============================================================
+   MODAL
+============================================================ */
+function openModal(id){
+  const item = byId(id);
+  const meta = GENRE_META[item.genre];
+  const sub = item.type==="series" ? `${item.seasons} Season${item.seasons>1?"s":""}` : fmtDuration(item.duration);
+  const inList = myList.has(item.id);
+
+  let episodesHtml = "";
+  if(item.type === "series"){
+    const epCount = 6 + (hash(item.id) % 4);
+    let eps = "";
+    for(let i=1;i<=epCount;i++){
+      eps += `<div class="ep"><div class="ep-name">Episode ${i}</div><div class="ep-dur">${30 + (hash(item.id+i)%24)}m</div></div>`;
+    }
+    episodesHtml = `<div class="modal-section-title">Season 1 Episodes</div><div class="ep-list">${eps}</div>`;
+  }
+
+  document.getElementById("modalContent").innerHTML = `
+    <div class="modal-hero ${meta.cls}">
+      <button class="modal-close" onclick="closeModal()">${ICO.close}</button>
+      <div class="mh-title">${item.title}</div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-actions">
+        <button class="btn btn-primary" onclick="alert('Playback is not available in this preview build.')">${ICO.play} Play</button>
+        <button class="icon-btn ${inList?'active':''}" style="width:46px;height:46px;" onclick="toggleListModal('${item.id}', this)">${inList?ICO.check:ICO.plus}</button>
+      </div>
+      <div class="modal-meta">
+        <span class="score">★ ${item.score}</span>
+        <span class="badge">${item.rating}</span>
+        <span>${item.year}</span>
+        <span>•</span>
+        <span>${sub}</span>
+      </div>
+      <div class="modal-syn">${item.synopsis}</div>
+      <div class="modal-tags"><span class="tag">${meta.label}</span><span class="tag">${item.studio}</span></div>
+      <div class="modal-section-title">Cast</div>
+      <div class="cast-row"><b>${item.cast.join(", ")}</b></div>
+      ${episodesHtml}
+    </div>
+  `;
+  document.getElementById("modal-backdrop").classList.add("show");
+}
+
+function toggleListModal(id, btn){
+  toggleList(id, null);
+  const inList = myList.has(id);
+  btn.classList.toggle("active", inList);
+  btn.innerHTML = inList ? ICO.check : ICO.plus;
+}
+
+function closeModal(){
+  document.getElementById("modal-backdrop").classList.remove("show");
+}
+
+document.addEventListener("keydown", e=>{
+  if(e.key === "Escape") closeModal();
+});
+
+/* ============================================================
+   PROFILE GATE
+============================================================ */
+function renderProfiles(){
+  document.getElementById("profileList").innerHTML = PROFILES.map(p=>`
+    <button class="profile" onclick="enterApp('${p.name}','${p.color}','${p.letter}')">
+      <div class="profile-avatar" style="background:${p.color};">${p.letter}</div>
+      <div class="profile-name">${p.name}</div>
+    </button>
+  `).join("");
+}
+
+function enterApp(name,color,letter){
+  activeProfile = {name,color,letter};
+  document.getElementById("navAvatar").style.background = color;
+  document.getElementById("navAvatar").textContent = letter;
+  document.getElementById("gate").classList.add("hidden");
+  document.getElementById("app").classList.add("show");
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+renderProfiles();
+renderNav();
+renderMain();
+</script>
+</body>
+</html>
